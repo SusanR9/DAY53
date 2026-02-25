@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Employee Attendance Tracker</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <script>
+
+function loadTable(records){
+    let table = document.getElementById("table-body")
+    table.innerHTML=""
+
+    records.forEach(r=>{
+        table.innerHTML += `
+        <tr>
+            <td>${r.id}</td>
+            <td>${r.name}</td>
+            <td>${r.checkin}</td>
+            <td>${r.checkout}</td>
+            <td>
+                <button class="btn btn-warning btn-sm"
+                        onclick="openEdit(${r.id},'${r.name}','${r.checkin}','${r.checkout}')">
+                        Edit
+                </button>
+
+                <button class="btn btn-danger btn-sm"
+                        onclick="deleteRecord(${r.id})">
+                        Delete
+                </button>
+            </td>
+        </tr>`
+    })
+}
+
+function addRecord(){
+    fetch('/add',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+            name:document.getElementById("name").value,
+            checkin:document.getElementById("checkin").value,
+            checkout:document.getElementById("checkout").value
+        })
+    })
+    .then(res=>res.json())
+    .then(data=>loadTable(data))
+}
+
+function deleteRecord(id){
+    fetch('/delete/'+id,{method:'POST'})
+    .then(res=>res.json())
+    .then(data=>loadTable(data))
+}
+
+function openEdit(id,name,checkin,checkout){
+    document.getElementById("editId").value=id
+    document.getElementById("editName").value=name
+    document.getElementById("editCheckin").value=checkin
+    document.getElementById("editCheckout").value=checkout
+    new bootstrap.Modal(document.getElementById("editModal")).show()
+}
+
+function updateRecord(){
+    let id=document.getElementById("editId").value
+
+    fetch('/update/'+id,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+            name:document.getElementById("editName").value,
+            checkin:document.getElementById("editCheckin").value,
+            checkout:document.getElementById("editCheckout").value
+        })
+    })
+    .then(res=>res.json())
+    .then(data=>loadTable(data))
+}
+
+function searchTable(){
+    let filter=document.getElementById("search").value.toLowerCase()
+    let rows=document.querySelectorAll("#table-body tr")
+
+    rows.forEach(row=>{
+        row.style.display=row.innerText.toLowerCase().includes(filter)
+            ? "" : "none"
+    })
+}
+
+    </script>
+</head>
+
+<body class="container mt-4">
+
+<h2 class="text-center">Employee Attendance Tracker</h2>
+
+<input class="form-control mb-2" id="search"
+       onkeyup="searchTable()" placeholder="Search employee">
+
+<input class="form-control mb-2" id="name" placeholder="Employee Name">
+<input class="form-control mb-2" id="checkin" type="time">
+<input class="form-control mb-2" id="checkout" type="time">
+
+<button class="btn btn-primary mb-3" onclick="addRecord()">Add Attendance</button>
+
+<table class="table table-bordered">
+<thead>
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Check-in</th>
+<th>Check-out</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="table-body"></tbody>
+</table>
+
+<!-- EDIT MODAL -->
+<div class="modal fade" id="editModal">
+<div class="modal-dialog">
+<div class="modal-content">
+<div class="modal-header">
+<h5>Edit Record</h5>
+</div>
+<div class="modal-body">
+<input id="editId" hidden>
+<input class="form-control mb-2" id="editName">
+<input class="form-control mb-2" id="editCheckin" type="time">
+<input class="form-control mb-2" id="editCheckout" type="time">
+</div>
+<div class="modal-footer">
+<button class="btn btn-success" onclick="updateRecord()">Save</button>
+</div>
+</div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>
